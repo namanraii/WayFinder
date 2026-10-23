@@ -68,14 +68,29 @@ def list_for_user(conn, user_id: str) -> list[DeadlineTrackerEntry]:
     return [tracker_from_row(row) for row in rows]
 
 
+def _escape_ics_text(value: str) -> str:
+    """Escape a value for an iCalendar TEXT property (RFC 5545 section 3.3.11).
+
+    Backslashes go first so the escapes added afterwards are not doubled.
+    """
+    return (
+        value.replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\r\n", "\\n")
+        .replace("\r", "\\n")
+        .replace("\n", "\\n")
+    )
+
+
 def export_ics(conn, tracker_id: str) -> tuple[str, str]:
     row = sqlite.get(conn, "deadline_tracker", "tracker_id", tracker_id)
     if not row:
         raise KeyError(f"Tracker entry {tracker_id!r} was not found")
     entry = tracker_from_row(row)
     decision = load_decision(conn, entry.decision_id)
-    title = (decision.title if decision else "Wayfinder deadline").replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
-    description = " ".join(filter(None, [entry.resolving_action, entry.inaction_consequence_short])).replace("\\", "\\\\").replace("\n", "\\n")
+    title = _escape_ics_text(decision.title if decision else "Wayfinder deadline")
+    description = _escape_ics_text(" ".join(filter(None, [entry.resolving_action, entry.inaction_consequence_short])))
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     date_value = entry.deadline.replace("-", "")
     content = "\r\n".join([
