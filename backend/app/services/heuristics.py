@@ -76,8 +76,11 @@ CONSEQUENCE_MARKERS = [
     "automatically", "binding arbitration",
 ]
 
+# Matches "within 21 days", "within 1 business day" and the drafting style
+# "within thirty (30) days" / "within (30) days" used in many contracts.
 _DEADLINE_RE = re.compile(
-    r"within\s+(\d+)\s*(calendar\s+|business\s+)?days([^.\n]*)", re.IGNORECASE)
+    r"within\s+(?:[a-z][a-z-]*\s*\((\d+)\)|\(?(\d+)\)?)\s*"
+    r"(calendar\s+|business\s+)?days?\b([^.\n]*)", re.IGNORECASE)
 _GOVERNING_LAW_RE = re.compile(
     r"governed by the laws of\s+([A-Z][A-Za-z ,]+)", re.IGNORECASE)
 
@@ -122,11 +125,12 @@ def extract_deadline(text: str) -> Optional[tuple[str, int]]:
     m = _DEADLINE_RE.search(text)
     if not m:
         return None
-    days = int(m.group(1))
-    tail = (m.group(3) or "").strip().strip(",")
-    rel = f"{days} days"
-    if m.group(2):
-        rel = f"{days} {m.group(2).strip()} days"
+    days = int(m.group(1) or m.group(2))
+    tail = (m.group(4) or "").strip().strip(",")
+    unit = "day" if days == 1 else "days"
+    rel = f"{days} {unit}"
+    if m.group(3):
+        rel = f"{days} {m.group(3).strip()} {unit}"
     if tail:
         rel += f" {tail}"
     return rel, days
