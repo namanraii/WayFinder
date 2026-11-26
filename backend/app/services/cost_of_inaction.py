@@ -191,7 +191,7 @@ def _summarize_stakes(nodes: list[dict[str, Any]]) -> str:
     )
     if re.search(r"\b(terminate|termination|forfeit|lose|waiv|evict)\w*\b", text):
         return "loss of rights or termination stated in document"
-    if re.search(r"\b(fee|penalty|damages|pay|payment|cost)\b", text):
+    if re.search(r"\b(fees?|penalt(?:y|ies)|damages|pay|payments?|costs?)\b", text):
         return "financial consequence stated in document"
     return "document-stated consequence"
 

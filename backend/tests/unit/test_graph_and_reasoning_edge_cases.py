@@ -36,6 +36,13 @@ def test_summarize_stakes_categorization():
     fee_node = [{"properties": {"text": "Tenant shall be charged a $100 late fee."}}]
     assert "financial consequence" in cost_of_inaction._summarize_stakes(fee_node)
 
+    # Plural wording is common in real notices and must not fall through to
+    # the generic label.
+    for text in ("Late fees will accrue daily.", "Penalties apply after the deadline.",
+                 "Tenant will owe all court costs.", "Missed payments are reported."):
+        plural_node = [{"properties": {"text": text}}]
+        assert "financial consequence" in cost_of_inaction._summarize_stakes(plural_node), text
+
     generic_node = [{"properties": {"text": "Notice will be archived."}}]
     assert "document-stated consequence" in cost_of_inaction._summarize_stakes(generic_node)
 
