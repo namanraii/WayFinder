@@ -142,11 +142,21 @@ def consequence_sentences(text: str) -> list[str]:
             if any(mk in s.lower() for mk in CONSEQUENCE_MARKERS)]
 
 
+# Whole-word matches (plus common inflections) so verbs inside unrelated words
+# don't count: "file" in "profile", "cure" in "secure", "respond" in
+# "correspondence", "object" in "objective".
+_OBLIGATION_ACTIONS = ["respond in writing", "respond", "object", "file", "pay",
+                       "notify", "opt out", "opt-out", "vacate", "cure", "return"]
+_OBLIGATION_ACTION_RES = [
+    (action, re.compile(rf"\b{re.escape(action)}(?:s|d|ed|ing|ion|ions|ment|ments)?\b"))
+    for action in _OBLIGATION_ACTIONS
+]
+
+
 def detect_obligation_action(text: str) -> Optional[str]:
     low = text.lower()
-    for action in ["respond in writing", "respond", "object", "file", "pay",
-                   "notify", "opt out", "opt-out", "vacate", "cure", "return"]:
-        if action in low:
+    for action, pattern in _OBLIGATION_ACTION_RES:
+        if pattern.search(low):
             return action.replace("-", " ")
     return None
 
